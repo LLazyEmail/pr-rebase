@@ -1,0 +1,196 @@
+name: Reusable auto-rebase (short name)
+
+# Generated from workflows.manifest.yml by scripts/gen-workflows.py. Edit the manifest, not this file.
+# Short-name alias for reusable-auto-rebase-prs.yml: same inputs and secrets, passed through unchanged.
+# Note: check names gain one level (<caller job> / call / <job>) compared with calling the long name.
+
+on:
+  workflow_call:
+    # inputs: generated from workflows.manifest.yml and actions/auto-rebase/action.yml by scripts/gen-workflows.py
+    inputs:
+      pr-numbers:
+        description: Comma-separated PR numbers; empty selects all open PRs
+        type: string
+        required: false
+        default: ''
+      rebase-conflicts:
+        description: Opt in to git rebase and force-push with lease
+        type: boolean
+        required: false
+        default: false
+      squash:
+        description: >-
+          Separated manual squash option. When true (intended for targeted workflow_dispatch
+          runs with pr-numbers set), squash the PR's commits into a single commit on top of
+          the base and force-push-with-lease. Independent of rebase-conflicts. Default false;
+          never used by automatic sweeps.
+        type: boolean
+        required: false
+        default: false
+      report-conflicts:
+        description: Without rebase-conflicts, comment conflicting files once per head SHA instead of failing
+        type: boolean
+        required: false
+        default: false
+      comment-on-update:
+        description: Comment on PRs after a successful branch update
+        type: boolean
+        required: false
+        default: true
+      merge-fallback:
+        description: With rebase-conflicts, merge-update (no force-push) when the rebase conflicts but GitHub says mergeable
+        type: boolean
+        required: false
+        default: false
+      supersede-fork-prs:
+        description: >-
+          Opt in. For fork PRs that conflict or cannot be updated, replay their commits into
+          supersede/pr-N in this repo and open a PR whose body starts with "Supersedes #N".
+          Never pushes to the fork.
+        type: boolean
+        required: false
+        default: false
+      supersede-union-paths:
+        description: >-
+          Space/comma-separated globs (e.g. README.md website/docs/**/*.md) where an
+          addition-only conflict is resolved by keeping both sides. Also used for same-repo
+          updates (sweeps, rebase-conflicts, merge-fallback), so a supersede PR that later
+          conflicts in the same list files can keep both sides.
+        type: string
+        required: false
+        default: ''
+      supersede-draft:
+        description: Open supersede PRs as drafts
+        type: boolean
+        required: false
+        default: true
+      supersede-sync-message:
+        description: >-
+          With supersede-fork-prs, thank-you comment posted on the contributor's PR (once per
+          head SHA) when their new or rewritten commits are synced into the supersede PR.
+          Placeholders: {author}, {sha}, {supersede}, {number}. Empty uses the default.
+        type: string
+        required: false
+        default: >-
+          Thanks for the update @{author}! Your updated branch ({sha}) was synced into #{supersede},
+          and you're still credited as co-author. Nothing to do on your side; this PR will be closed
+          when #{supersede} merges.
+      resolve-deleted-on-main:
+        description: >-
+          Opt in. During rebase-conflicts (and merge-fallback) accept deletions made on the base
+          branch for files the PR only modified, if every conflict is of that kind and matches
+          resolve-deleted-paths. Dropped files are listed in a PR comment. With merge-fallback,
+          also try a local merge when GitHub says the PR is not mergeable.
+        type: boolean
+        required: false
+        default: false
+      resolve-deleted-paths:
+        description: Space/comma-separated globs where resolve-deleted-on-main may drop files
+        type: string
+        required: false
+        default: '.github/workflows/**'
+      fail-on-conflict:
+        description: Fail the job on unresolvable conflicts (false logs a warning; the PR still gets the conflict report)
+        type: boolean
+        required: false
+        default: true
+      conflict-label:
+        description: Label added to PRs with unresolvable conflicts and removed after an update (e.g. has-conflicts); empty disables
+        type: string
+        required: false
+        default: ''
+      fail-on-skipped-conflicts:
+        description: >-
+          Opt in. Fail the job when a run leaves a PR with merge conflicts: skipped by a sweep,
+          reported with report-conflicts, or still conflicting after a rebase-conflicts attempt
+          (even if fail-on-conflict is false). Default false: a warning or a report, and the run stays green.
+        type: boolean
+        required: false
+        default: false
+      report-failing-checks:
+        description: >-
+          Opt in. Warn about PRs whose head checks are red and add a "Checks not green" column to
+          the job summary. Check names need checks: read and statuses: read on this job's token
+          (possible with GITHUB_TOKEN when this composite action is used directly). The reusable
+          workflow cannot request those permissions, so its callers need AUTO_REBASE_TOKEN, or
+          they fall back to GitHub's mergeable_state (unstable).
+        type: boolean
+        required: false
+        default: false
+      failing-checks-label:
+        description: >-
+          Opt in with report-failing-checks. Label added to PRs whose checks are red and removed
+          once they are green (e.g. checks-failing); empty disables
+        type: string
+        required: false
+        default: ''
+      delegate-bot-rebase:
+        description: >-
+          Opt in. For Renovate and Dependabot PRs that are behind or conflicting, ask the bot
+          to rebase (tick Renovate's rebase checkbox / comment "@dependabot rebase") instead of
+          updating the branch; reported as delegated, never as a failure.
+        type: boolean
+        required: false
+        default: false
+      generated-paths:
+        description: >-
+          Opt in. Space/comma-separated globs of generated files (e.g. docs/pages-index.md
+          website/static/api/*.json). A conflict there is resolved by taking the base branch's
+          version (the base regenerates it after merge). A scheduled sweep then merges the base into
+          a conflicting same-repo PR (merge commit, no force-push) when every conflict is in these
+          files, instead of skipping it; rebase-conflicts and merge-fallback resolve them too.
+        type: string
+        required: false
+        default: ''
+      regenerate-command:
+        description: >-
+          Optional, with generated-paths. Shell command run in the updated PR checkout after a
+          generated file was resolved (e.g. node ./scripts/generate-docs-index.mjs). Changed files
+          matching generated-paths are committed; other changes are discarded. No dependencies are
+          installed, tokens are removed from its environment, and it never runs for fork PRs.
+        type: string
+        required: false
+        default: ''
+      list-skipped-conflicts:
+        description: >-
+          Name the conflicting files of PRs a sweep skips (in the log, annotation and summary),
+          found with a throwaway local merge that pushes nothing. Set false to skip that clone.
+        type: boolean
+        required: false
+        default: true
+    secrets:
+      AUTO_REBASE_TOKEN:
+        description: Optional PAT/App token so updated branches re-trigger CI (GITHUB_TOKEN pushes do not)
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  call:
+    uses: ./.github/workflows/reusable-auto-rebase-prs.yml
+    with:
+      pr-numbers: ${{ inputs.pr-numbers }}
+      rebase-conflicts: ${{ inputs.rebase-conflicts }}
+      squash: ${{ inputs.squash }}
+      report-conflicts: ${{ inputs.report-conflicts }}
+      comment-on-update: ${{ inputs.comment-on-update }}
+      merge-fallback: ${{ inputs.merge-fallback }}
+      supersede-fork-prs: ${{ inputs.supersede-fork-prs }}
+      supersede-union-paths: ${{ inputs.supersede-union-paths }}
+      supersede-draft: ${{ inputs.supersede-draft }}
+      supersede-sync-message: ${{ inputs.supersede-sync-message }}
+      resolve-deleted-on-main: ${{ inputs.resolve-deleted-on-main }}
+      resolve-deleted-paths: ${{ inputs.resolve-deleted-paths }}
+      fail-on-conflict: ${{ inputs.fail-on-conflict }}
+      conflict-label: ${{ inputs.conflict-label }}
+      fail-on-skipped-conflicts: ${{ inputs.fail-on-skipped-conflicts }}
+      report-failing-checks: ${{ inputs.report-failing-checks }}
+      failing-checks-label: ${{ inputs.failing-checks-label }}
+      delegate-bot-rebase: ${{ inputs.delegate-bot-rebase }}
+      generated-paths: ${{ inputs.generated-paths }}
+      regenerate-command: ${{ inputs.regenerate-command }}
+      list-skipped-conflicts: ${{ inputs.list-skipped-conflicts }}
+    secrets:
+      AUTO_REBASE_TOKEN: ${{ secrets.AUTO_REBASE_TOKEN }}
