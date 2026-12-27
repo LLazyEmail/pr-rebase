@@ -1,0 +1,64 @@
+# Single source of truth for this repo's reusable-workflow layout.
+#
+# Edit this file, then run:  python3 scripts/gen-workflows.py
+# CI runs `python3 scripts/gen-workflows.py --check` and fails when a generated file
+# is out of date or a hand-written workflow no longer matches its entry here.
+
+version: 1
+
+aliases:
+  - short: reusable-auto-rebase
+    long: reusable-auto-rebase-prs
+    name: Reusable auto-rebase (short name)
+    comment: |
+      Short-name alias for reusable-auto-rebase-prs.yml: same inputs and secrets, passed through unchanged.
+      Note: check names gain one level (<caller job> / call / <job>) compared with calling the long name.
+    job: call
+    permissions: {contents: write, pull-requests: write}
+  - short: reusable-close-superseded
+    long: reusable-close-superseded-prs
+    name: Reusable close superseded PRs (short name)
+    comment: |
+      Short-name alias for reusable-close-superseded-prs.yml: same inputs and secrets, passed through unchanged.
+      Note: check names gain one level (<caller job> / call / <job>) compared with calling the long name.
+    job: call
+    permissions: {pull-requests: write}
+
+workflows:
+  - file: reusable-auto-rebase-prs
+    jobs: {rebase: auto-rebase}
+    permissions: {contents: write, pull-requests: write}
+    secrets: [AUTO_REBASE_TOKEN]
+    actions: [auto-rebase]
+    inputs-from-action: auto-rebase
+    inputs:
+      pr-numbers: string
+      rebase-conflicts: boolean
+      squash: boolean
+      report-conflicts: boolean
+      comment-on-update: boolean
+      merge-fallback: boolean
+      supersede-fork-prs: boolean
+      supersede-union-paths: string
+      supersede-draft: boolean
+      supersede-sync-message: string
+      resolve-deleted-on-main: boolean
+      resolve-deleted-paths: string
+      fail-on-conflict: boolean
+      conflict-label: string
+      fail-on-skipped-conflicts: boolean
+      report-failing-checks: boolean
+      failing-checks-label: string
+      delegate-bot-rebase: boolean
+      generated-paths: string
+      regenerate-command: string
+      list-skipped-conflicts: boolean
+    not-exposed: [github-token, success-message, fork-blocked-message]
+  - file: reusable-close-superseded-prs
+    jobs: {close: close-superseded}
+    permissions: {pull-requests: write}
+    actions: [close-superseded]
+    inputs-from-action: close-superseded
+    inputs:
+      comment: string
+    not-exposed: [github-token]
