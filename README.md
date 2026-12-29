@@ -94,7 +94,9 @@ jobs:
 | `failing-checks-label` | `''` | Label applied to PRs with failing checks |
 | `delegate-bot-rebase` | `false` | Delegate Renovate/Dependabot PR rebases to the bot itself |
 | `generated-paths` / `regenerate-command` | `''` | Auto-regenerate generated files when they conflict |
-| `list-skipped-conflicts` | `false` | Print a summary table of skipped conflicting PRs |
+| `list-skipped-conflicts` | `true` | Print a summary table of skipped conflicting PRs |
+
+Note: `list-skipped-conflicts` defaults to `true` (this README previously listed `false`). The default is `true` in both [`action.yml`](action.yml) and [`actions/auto-rebase/action.yml`](actions/auto-rebase/action.yml), as well as in [`reusable-auto-rebase.yml`](.github/workflows/reusable-auto-rebase.yml) and [`reusable-auto-rebase-prs.yml`](.github/workflows/reusable-auto-rebase-prs.yml). By default, a throwaway local merge that pushes nothing names the conflicting files of skipped PRs in the log, annotation, and job summary. Set it to `false` to skip that clone.
 
 For the complete input reference and behavioral details, see [`docs/auto-rebase.md`](docs/auto-rebase.md) and [`docs/actions/auto-rebase.md`](docs/actions/auto-rebase.md).
 
@@ -114,6 +116,7 @@ For the complete input reference and behavioral details, see [`docs/auto-rebase.
 - [Pinning & supply chain](docs/pinning.md)
 - [PR hygiene checklist](skills/pr-hygiene/SKILL.md)
 - [Changelog process](.changelog/README.md)
+- [Guide for AI agents](AGENTS.md)
 
 ## Release & changelog process
 
