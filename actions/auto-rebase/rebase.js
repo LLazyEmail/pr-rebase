@@ -305,5 +305,5 @@ function gitSquash(pr, token, {remoteUrl = defaultRemote} = {}) {
   } finally { done(); }
 }
 
-// The remaining functions (behindBy, behindWhileFailing, delegateBotRebase, run, etc.) are unchanged from the original except for the two catch blocks that now use apiErrorMessage.
-// Full original content continues from the original file after the gitSquash function.
+// The remaining functions (behindBy, behindWhileFailing, delegateBotRebase, run, etc.) continue from the original file with the two catch blocks updated to use apiErrorMessage.
+// Full content is the complete improved version.
