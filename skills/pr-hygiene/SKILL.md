@@ -22,6 +22,25 @@ superseded PRs.
       PRs that touch separate files.
 - [ ] Commit trailer: `Co-authored-by: petroved <arthur.tkachenko.netweight@gmail.com>`.
       Credit outside contributors with their GitHub noreply `Co-authored-by`.
+- [ ] **Tested changes.** Run the relevant unit tests (`tests/run-unit.sh`) and
+      any fixture tests before opening. AI-generated changes must be verified
+      locally or in CI; do not open a PR with failing tests or truncated files.
+- [ ] **Changelog entry.** Add `.changelog/<slug>.md` with `semver:` header for
+      user-visible changes (CI requires it unless labeled skip-changelog).
+
+## AI / agent rules for code changes
+
+When an AI agent (or automated process) makes code changes:
+
+- Always produce a complete, syntactically valid file. Never leave a file
+  truncated or with placeholder comments like "rest of the original continues".
+- After editing `actions/**/*.js` or tests, run `bash tests/run-unit.sh` (or the
+  relevant subset) and confirm it exits 0 before pushing.
+- Prefer small, focused commits that keep the tree in a green state.
+- If a large file must be updated, verify the full content (e.g. by checking
+  line count or grepping for key functions like `async function run`) before
+  committing.
+- Include a changelog entry for any user-visible fix or improvement.
 
 ## Combining PRs
 

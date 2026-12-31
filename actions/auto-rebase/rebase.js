@@ -4,6 +4,42 @@ const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const {isFork, parsePaths, supersedePr, reportSupersedeFailure} = require('./supersede');
 
+const updateBranchErrors = new WeakSet();
+
+function workflowPermissionError(err) {
+  const data = err && err.response && err.response.data;
+  const texts = [err && err.message, data && data.message, data && data.error];
+  return texts.some(text => typeof text === 'string' && /workflows? permission|create or update workflow/i.test(text));
+}
+
+function updateBranchErrorMessage(err) {
+  const data = err.response && err.response.data;
+  const responseMessage = data && (data.message || data.error);
+  let message = String(err.message || '').trim() || String(responseMessage || '').trim();
+  if (!message) message = err.status ? `unknown error (HTTP ${err.status})` : 'unknown error';
+  if (responseMessage && !message.includes(String(responseMessage)) && workflowPermissionError({response: err.response})) {
+    message += `: ${responseMessage}`;
+  }
+  if (workflowPermissionError(err)) {
+    message += '. AUTO_REBASE_TOKEN needs Workflows: write to update pull requests that change .github/workflows/** (see docs/auto-rebase.md#auto_rebase_token-permissions)';
+  }
+  return message;
+}
+
+async function updateBranch(github, params) {
+  try {
+    return await github.rest.pulls.updateBranch(params);
+  } catch (err) {
+    if (err && typeof err === 'object') {
+      updateBranchErrors.add(err);
+      throw err;
+    }
+    const wrapped = new Error('unknown error');
+    updateBranchErrors.add(wrapped);
+    throw wrapped;
+  }
+}
+
 function parseNumbers(value) {
   if (!value.trim()) return null;
   const numbers = value.split(',').map(s => s.trim());
@@ -560,13 +596,13 @@ async function run({github, context, core, numbers = '', mode = false, squash = 
       }
       if (pr.mergeable_state === 'behind' || await behindWhileFailing(github, repo, pr, core)) {
         try {
-          await github.rest.pulls.updateBranch({...repo, pull_number: number, expected_head_sha: pr.head.sha});
+          await updateBranch(github, {...repo, pull_number: number, expected_head_sha: pr.head.sha});
           message = 'Branch update requested (merge-base update, not git rebase)';
           updated = true;
         } catch (err) {
           // The token cannot write to the fork (or edits from maintainers are off).
           if (!(supersedeForks && isFork(pr))) throw err;
-          message = `Branch update failed (${err.message}); ${await supersedeOne(pr)}`;
+          message = `Branch update failed (${updateBranchErrorMessage(err)}); ${await supersedeOne(pr)}`;
         }
       } else if (pr.mergeable_state === 'dirty' && supersedeForks && isFork(pr)) {
         // A conflicting fork PR can neither be rebased (no push access to forks)
@@ -622,7 +658,7 @@ async function run({github, context, core, numbers = '', mode = false, squash = 
             // base into the branch. Re-read mergeability and do a non-force merge update.
             const fresh = await details(github, {...repo, pull_number: number});
             if (fresh.mergeable === true) {
-              await github.rest.pulls.updateBranch({...repo, pull_number: number, expected_head_sha: fresh.head.sha});
+              await updateBranch(github, {...repo, pull_number: number, expected_head_sha: fresh.head.sha});
               message = `Rebase conflicted (${(result.files || []).join(', ') || 'see logs'}); merge-fallback requested a merge update (no force-push)`;
               updated = true;
             } else if ((resolveDeletedOnMain || generated.length || unionPaths.length) && !isFork(pr)) {
@@ -641,7 +677,7 @@ async function run({github, context, core, numbers = '', mode = false, squash = 
         message = `No update required (state: ${pr.mergeable_state})`;
       }
     } catch (err) {
-      message = `Failed: ${err.message}${err.status === 403 ? `; ${forkBlockedMessage}` : ''}`;
+      message = updateBranchErrors.has(err) ? `Failed: ${updateBranchErrorMessage(err)}${err.status === 403 && !workflowPermissionError(err) ? `; ${forkBlockedMessage}` : ''}` : `Failed: ${err.message}${err.status === 403 ? `; ${forkBlockedMessage}` : ''}`;
       if (err instanceof ConflictError && err.conflicts.length && pr) {
         // Unresolvable conflicts: one report per PR (edited in place), optional label,
         // and red or warning depending on fail-on-conflict (default: red, as before).
