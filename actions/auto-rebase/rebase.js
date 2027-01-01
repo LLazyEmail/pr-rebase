@@ -415,6 +415,29 @@ async function reportConflicts(github, repo, pr, result) {
     body: `⚠️ Auto-rebase: this PR conflicts with \`${pr.base.ref}\` and needs a manual or opt-in rebase.\n\n${list}\n\n${marker}`});
   return true;
 }
+// Report the same failure once per PR head, including comments left by older versions.
+async function reportFailure(github, repo, number, pr, message, core) {
+  const body = `Auto-rebase: ${message}`;
+  const sha = pr && pr.head && pr.head.sha;
+  try {
+    const comments = await github.paginate(github.rest.issues.listComments, {...repo, issue_number: number, per_page: 100});
+    const previous = comments.filter(c => (c.body || '') === body &&
+      (!c.user || c.user.type === 'Bot' || ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(c.author_association)));
+    if (previous.length) {
+      if (!sha) return;
+      const {data: commit} = await github.rest.git.getCommit({...repo, commit_sha: sha});
+      const since = Date.parse(commit.committer && commit.committer.date);
+      if (!Number.isFinite(since) || previous.some(c => Date.parse(c.created_at) >= since)) return;
+    }
+  } catch (err) {
+    // Do not risk another duplicate comment when existing comments cannot be checked.
+    // The failure remains visible in the workflow log and summary.
+    core.warning(`Could not check previous failure comments on #${number}; skipping comment: ${err.message}`);
+    return;
+  }
+  await github.rest.issues.createComment({...repo, issue_number: number, body});
+}
+
 // One conflict report per PR, edited in place on later runs (not one comment per run).
 const REPORT_MARKER = '<!-- auto-rebase-conflict-report -->';
 async function upsertConflictReport(github, repo, pr, conflicts, {resolveHint = false} = {}) {
@@ -694,7 +717,7 @@ async function run({github, context, core, numbers = '', mode = false, squash = 
         catch (commentError) { core.warning(`Could not comment on #${number}: ${commentError.message}`); }
       } else {
         failed = true;
-        try { await github.rest.issues.createComment({...repo, issue_number: number, body: `Auto-rebase: ${message}`}); }
+        try { await reportFailure(github, repo, number, pr, message, core); }
         catch (commentError) { core.warning(`Could not comment on #${number}: ${commentError.message}`); }
       }
     }
