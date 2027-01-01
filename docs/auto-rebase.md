@@ -201,7 +201,9 @@ so `merge-fallback` was skipped and the job went red.
 **Conflict report on the PR.** An unresolvable conflict in `rebase-conflicts` mode gets
 **one** comment per PR, edited in place on later runs instead of a new comment each run.
 It lists each file with its type and what to do. Failures that aren't conflicts keep the
-plain `Auto-rebase: Failed: …` comment.
+`Auto-rebase: Failed: …` comment. The same failure is posted only once per PR head commit;
+later runs still report it in the workflow log and summary and still fail the run.
+If existing comments cannot be read, the action skips the comment and logs a warning.
 
 **`resolve-deleted-on-main: true`** (opt-in, off by default):
 
