@@ -79,6 +79,13 @@ inputs:
       reported with report-conflicts, or still conflicting after a rebase-conflicts attempt
       (even if fail-on-conflict is false). Default false: a warning or a report, and the run stays green.
     default: 'false'
+  fail-on-workflows-permission:
+    description: >-
+      Fail the job when update-branch is rejected because the token lacks workflows: write
+      (needed for PRs that edit .github/workflows/**). Default true. Set false to treat those
+      as a warning so the rest of the sweep can succeed (the PR still needs a token with
+      Workflows: write, or a manual update).
+    default: 'true'
   report-failing-checks:
     description: >-
       Opt in. Warn about PRs whose head checks are red and add a "Checks not green" column to
@@ -143,6 +150,7 @@ runs:
         FAIL_ON_CONFLICT: ${{ inputs.fail-on-conflict }}
         CONFLICT_LABEL: ${{ inputs.conflict-label }}
         FAIL_ON_SKIPPED_CONFLICTS: ${{ inputs.fail-on-skipped-conflicts }}
+        FAIL_ON_WORKFLOWS_PERMISSION: ${{ inputs.fail-on-workflows-permission }}
         REPORT_FAILING_CHECKS: ${{ inputs.report-failing-checks }}
         FAILING_CHECKS_LABEL: ${{ inputs.failing-checks-label }}
         GENERATED_PATHS: ${{ inputs.generated-paths }}
@@ -171,6 +179,7 @@ runs:
             failOnConflict: process.env.FAIL_ON_CONFLICT !== 'false',
             conflictLabel: process.env.CONFLICT_LABEL,
             failOnSkippedConflicts: process.env.FAIL_ON_SKIPPED_CONFLICTS === 'true',
+            failOnWorkflowsPermission: process.env.FAIL_ON_WORKFLOWS_PERMISSION !== 'false',
             reportFailingChecks: process.env.REPORT_FAILING_CHECKS === 'true',
             failingChecksLabel: process.env.FAILING_CHECKS_LABEL,
             generatedPaths: process.env.GENERATED_PATHS,
