@@ -107,6 +107,15 @@ on:
         type: boolean
         required: false
         default: false
+      fail-on-workflows-permission:
+        description: >-
+          Fail the job when update-branch is rejected because the token lacks workflows: write
+          (needed for PRs that edit .github/workflows/**). Default true. Set false to treat those
+          as a warning so the rest of the sweep can succeed (the PR still needs a token with
+          Workflows: write, or a manual update).
+        type: boolean
+        required: false
+        default: true
       report-failing-checks:
         description: >-
           Opt in. Warn about PRs whose head checks are red and add a "Checks not green" column to
@@ -186,6 +195,7 @@ jobs:
       fail-on-conflict: ${{ inputs.fail-on-conflict }}
       conflict-label: ${{ inputs.conflict-label }}
       fail-on-skipped-conflicts: ${{ inputs.fail-on-skipped-conflicts }}
+      fail-on-workflows-permission: ${{ inputs.fail-on-workflows-permission }}
       report-failing-checks: ${{ inputs.report-failing-checks }}
       failing-checks-label: ${{ inputs.failing-checks-label }}
       delegate-bot-rebase: ${{ inputs.delegate-bot-rebase }}
